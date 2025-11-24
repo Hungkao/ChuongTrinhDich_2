@@ -4,7 +4,9 @@
  * @version 1.0
  */
 
+/* FILE: token.c */
 #include <stdlib.h>
+#include <string.h>
 #include <ctype.h>
 #include "token.h"
 
@@ -31,7 +33,12 @@ struct {
   {"WHILE", KW_WHILE},
   {"DO", KW_DO},
   {"FOR", KW_FOR},
-  {"TO", KW_TO}
+  {"TO", KW_TO},
+  // Thêm 4 dòng này vào cuối danh sách:
+  {"STRING", KW_STRING},
+  {"BYTES", KW_BYTES},
+  {"REPEAT", KW_REPEAT},
+  {"UNTIL", KW_UNTIL}
 };
 
 int keywordEq(char *kw, char *string) {

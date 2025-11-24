@@ -4,27 +4,30 @@
  * @version 1.0
  */
 
+/* FILE: token.h */
 #ifndef __TOKEN_H__
 #define __TOKEN_H__
 
 #define MAX_IDENT_LEN 15
-#define KEYWORDS_COUNT 20
+// Tăng số lượng từ khóa lên 24 (Thêm STRING, BYTES, REPEAT, UNTIL)
+#define KEYWORDS_COUNT 24 
 
 typedef enum {
   TK_NONE, TK_IDENT, TK_NUMBER, TK_CHAR, TK_EOF,
+  TK_STRING, // Mới: Token chuỗi ký tự (ví dụ "Hello")
 
-  KW_PROGRAM, KW_CONST, KW_TYPE, KW_VAR,
-  KW_INTEGER, KW_CHAR, KW_ARRAY, KW_OF, 
-  KW_FUNCTION, KW_PROCEDURE,
-  KW_BEGIN, KW_END, KW_CALL,
-  KW_IF, KW_THEN, KW_ELSE,
+  KW_PROGRAM, KW_CONST, KW_TYPE, KW_VAR, KW_INTEGER, KW_CHAR, KW_ARRAY, KW_OF, 
+  KW_FUNCTION, KW_PROCEDURE, KW_BEGIN, KW_END, KW_CALL, KW_IF, KW_THEN, KW_ELSE, 
   KW_WHILE, KW_DO, KW_FOR, KW_TO,
+  // Mới: 4 từ khóa mới
+  KW_STRING, KW_BYTES, KW_REPEAT, KW_UNTIL,
 
-  SB_SEMICOLON, SB_COLON, SB_PERIOD, SB_COMMA,
-  SB_ASSIGN, SB_EQ, SB_NEQ, SB_LT, SB_LE, SB_GT, SB_GE,
-  SB_PLUS, SB_MINUS, SB_TIMES, SB_SLASH,
-  SB_LPAR, SB_RPAR, SB_LSEL, SB_RSEL
-} TokenType; 
+  SB_SEMICOLON, SB_COLON, SB_PERIOD, SB_COMMA, SB_ASSIGN, SB_EQ, SB_NEQ, SB_LT, 
+  SB_LE, SB_GT, SB_GE, SB_PLUS, SB_MINUS, SB_TIMES, SB_SLASH, SB_LPAR, SB_RPAR, 
+  SB_LSEL, SB_RSEL,
+  // Mới: Toán tử lấy dư (%) và lũy thừa (**)
+  SB_MOD, SB_POWER
+} TokenType;
 
 typedef struct {
   char string[MAX_IDENT_LEN + 1];
@@ -35,6 +38,5 @@ typedef struct {
 
 TokenType checkKeyword(char *string);
 Token* makeToken(TokenType tokenType, int lineNo, int colNo);
-
 
 #endif

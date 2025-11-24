@@ -1,4 +1,4 @@
-/* Scanner - final version */
+/* Scanner - Final Version (Task 2 Updated) */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,17 +15,21 @@ extern CharCode charCodes[];
 
 /***************************************************************/
 void skipBlank() {
-  while (charCodes[currentChar] == CHAR_SPACE)
+  while ((currentChar != EOF) && (charCodes[currentChar] == CHAR_SPACE))
     readChar();
 }
 
+// 1. MỚI: Hàm bỏ qua comment dòng (//)
+void skipLineComment() {
+  // Đọc liên tục cho đến khi gặp xuống dòng hoặc hết file
+  while (currentChar != EOF && currentChar != '\n') {
+    readChar();
+  }
+}
 
 void skipCommentC() {
   int ln = lineNo, cn = colNo;
-
-  // currentChar đang là '*', ngay sau '/'
   readChar(); // bỏ qua '*'
-
   while (1) {
     if (currentChar == EOF) {
       error(ERR_ENDOFCOMMENT, ln, cn);
@@ -43,15 +47,9 @@ void skipCommentC() {
   }
 }
 
-/***************************************************************
-  Pascal style comment:  (* ... *)
-***************************************************************/
 void skipCommentPascal() {
   int ln = lineNo, cn = colNo;
-
-  // currentChar đang là '*', ngay sau '('
   readChar(); // bỏ qua '*'
-
   while (1) {
     if (currentChar == EOF) {
       error(ERR_ENDOFCOMMENT, ln, cn);
@@ -73,57 +71,72 @@ void skipCommentPascal() {
 Token* readIdentKeyword() {
   Token *token = makeToken(TK_IDENT, lineNo, colNo);
   int i = 0;
-
-  while (charCodes[currentChar] == CHAR_LETTER ||
-         charCodes[currentChar] == CHAR_DIGIT) {
-    token->string[i++] = currentChar;
+  while ((currentChar != EOF) && 
+         ((charCodes[currentChar] == CHAR_LETTER) || (charCodes[currentChar] == CHAR_DIGIT))) {
+    if (i < MAX_IDENT_LEN) token->string[i++] = currentChar;
     readChar();
   }
   token->string[i] = '\0';
-
   TokenType type = checkKeyword(token->string);
   if (type != TK_NONE) token->tokenType = type;
-
   return token;
 }
 
-/***************************************************************/
 Token* readNumber() {
   Token *token = makeToken(TK_NUMBER, lineNo, colNo);
-  int value = 0;
-
-  while (charCodes[currentChar] == CHAR_DIGIT) {
-    value = value * 10 + (currentChar - '0');
+  int i = 0;
+  while ((currentChar != EOF) && (charCodes[currentChar] == CHAR_DIGIT)) {
+    token->string[i++] = currentChar; // Lưu cả chuỗi số để in ra nếu cần
     readChar();
   }
-  token->value = value;
+  token->string[i] = '\0';
+  token->value = atoi(token->string);
   return token;
 }
 
-/***************************************************************/
 Token* readConstChar() {
   Token *token = makeToken(TK_CHAR, lineNo, colNo);
-
-  // đã đọc được dấu ', bây giờ vào trong
   readChar();
   if (currentChar == EOF) {
     token->tokenType = TK_NONE;
     error(ERR_INVALIDCHARCONSTANT, token->lineNo, token->colNo);
     return token;
   }
-
   token->string[0] = currentChar;
   token->string[1] = '\0';
 
-  // đọc sau ký tự bên trong, mong đợi là '
   readChar();
   if (currentChar == EOF || charCodes[currentChar] != CHAR_SINGLEQUOTE) {
     token->tokenType = TK_NONE;
     error(ERR_INVALIDCHARCONSTANT, token->lineNo, token->colNo);
     return token;
   }
-
   readChar(); // bỏ dấu ' đóng
+  return token;
+}
+
+// 2. MỚI: Hàm đọc chuỗi ký tự (trong dấu "")
+Token* readString(void) {
+  Token *token = makeToken(TK_STRING, lineNo, colNo);
+  int i = 0;
+
+  readChar(); // Bỏ dấu " mở đầu
+  while (currentChar != EOF && charCodes[currentChar] != CHAR_DOUBLEQUOTE) {
+    if (i < MAX_IDENT_LEN) {
+       token->string[i++] = (char)currentChar;
+    }
+    readChar();
+  }
+  
+  token->string[i] = '\0';
+
+  if (currentChar == EOF) {
+    token->tokenType = TK_NONE;
+    error(ERR_INVALIDCHARCONSTANT, lineNo, colNo);
+    return token;
+  }
+  
+  readChar(); // Bỏ dấu " đóng
   return token;
 }
 
@@ -137,15 +150,9 @@ Token* getToken() {
 
   switch (charCodes[currentChar]) {
 
-  case CHAR_SPACE:
-    skipBlank();
-    return getToken();
-
-  case CHAR_LETTER:
-    return readIdentKeyword();
-
-  case CHAR_DIGIT:
-    return readNumber();
+  case CHAR_SPACE: skipBlank(); return getToken();
+  case CHAR_LETTER: return readIdentKeyword();
+  case CHAR_DIGIT: return readNumber();
 
   case CHAR_PLUS:
     token = makeToken(SB_PLUS, lineNo, colNo);
@@ -157,64 +164,66 @@ Token* getToken() {
     readChar();
     return token;
 
+  // 3. SỬA: Xử lý phép nhân (*) và lũy thừa (**)
   case CHAR_TIMES:
-    token = makeToken(SB_TIMES, lineNo, colNo);
+    ln = lineNo; cn = colNo;
     readChar();
-    return token;
+    if (currentChar != EOF && charCodes[currentChar] == CHAR_TIMES) { // Nếu gặp thêm dấu * nữa
+      readChar();
+      return makeToken(SB_POWER, ln, cn); // Trả về token lũy thừa
+    }
+    return makeToken(SB_TIMES, ln, cn);
 
-  /***************** C COMMENT:  / * ... * /  *******************/
+  // 4. SỬA: Xử lý phép chia (/), comment C (/*) và comment dòng (//)
   case CHAR_SLASH:
+    ln = lineNo; cn = colNo;
     readChar();
-    if (currentChar == '*') {
+    if (currentChar == '*') { // Comment kiểu /*
       skipCommentC();
       return getToken();
     }
-    // không phải comment thì trả lại dấu '/'
-    return makeToken(SB_SLASH, lineNo, colNo - 1);
+    if (currentChar == '/') { // MỚI: Comment kiểu //
+      skipLineComment();
+      return getToken();
+    }
+    return makeToken(SB_SLASH, ln, cn);
 
-  /***************** LPAR, Pascal comment, LSEL *****************/
+  // 5. MỚI: Xử lý phép lấy dư (%)
+  case CHAR_PERCENT:
+    token = makeToken(SB_MOD, lineNo, colNo);
+    readChar();
+    return token;
+
+  // 6. MỚI: Xử lý chuỗi ký tự (")
+  case CHAR_DOUBLEQUOTE:
+    return readString();
+
   case CHAR_LPAR: {
-    ln = lineNo;
-    cn = colNo;
-
-    readChar();  // bỏ '('
-
-    // Pascal comment: (* ... *)
+    ln = lineNo; cn = colNo;
+    readChar();
     if (currentChar == '*') {
       skipCommentPascal();
       return getToken();
     }
-
-    // "(."  => SB_LSEL
     if (charCodes[currentChar] == CHAR_PERIOD) {
-      readChar(); // tiêu thụ '.'
+      readChar();
       return makeToken(SB_LSEL, ln, cn);
     }
-
-    // bình thường chỉ là '('
     return makeToken(SB_LPAR, ln, cn);
   }
 
-  /***************** RPAR và RSEL *****************/
   case CHAR_RPAR:
     token = makeToken(SB_RPAR, lineNo, colNo);
     readChar();
     return token;
 
-  /***************** PERIOD và RSEL: ".)" *****************/
   case CHAR_PERIOD: {
-    ln = lineNo;
-    cn = colNo;
-
-    readChar();  // bỏ '.'
-
-    // nếu sau '.' là ')', thì ".)" => SB_RSEL
+    ln = lineNo; cn = colNo;
+    readChar();
     if (charCodes[currentChar] == CHAR_RPAR) {
-      readChar(); // bỏ ')'
+      readChar();
       return makeToken(SB_RSEL, ln, cn);
     }
-
-    // còn lại chỉ là dấu '.'
     return makeToken(SB_PERIOD, ln, cn);
   }
 
@@ -291,6 +300,8 @@ void printToken(Token *token) {
   case TK_NUMBER: printf("TK_NUMBER(%d)\n", token->value); break;
   case TK_CHAR: printf("TK_CHAR('%s')\n", token->string); break;
   case TK_EOF: printf("TK_EOF\n"); break;
+  // Mới: In ra chuỗi
+  case TK_STRING: printf("TK_STRING(\"%s\")\n", token->string); break;
 
   case KW_PROGRAM: printf("KW_PROGRAM\n"); break;
   case KW_CONST: printf("KW_CONST\n"); break;
@@ -312,6 +323,11 @@ void printToken(Token *token) {
   case KW_DO: printf("KW_DO\n"); break;
   case KW_FOR: printf("KW_FOR\n"); break;
   case KW_TO: printf("KW_TO\n"); break;
+  // Mới: In ra các từ khóa mới
+  case KW_STRING: printf("KW_STRING\n"); break;
+  case KW_BYTES: printf("KW_BYTES\n"); break;
+  case KW_REPEAT: printf("KW_REPEAT\n"); break;
+  case KW_UNTIL: printf("KW_UNTIL\n"); break;
 
   case SB_SEMICOLON: printf("SB_SEMICOLON\n"); break;
   case SB_COLON: printf("SB_COLON\n"); break;
@@ -333,39 +349,36 @@ void printToken(Token *token) {
   case SB_RPAR: printf("SB_RPAR\n"); break;
   case SB_LSEL: printf("SB_LSEL\n"); break;
   case SB_RSEL: printf("SB_RSEL\n"); break;
+  // Mới: In ra các toán tử mới
+  case SB_MOD: printf("SB_MOD\n"); break;
+  case SB_POWER: printf("SB_POWER\n"); break;
   }
 }
 
 /***************************************************************/
 int scan(char *fileName) {
   Token *token;
-
   if (openInputStream(fileName) == IO_ERROR)
     return IO_ERROR;
-
   token = getToken();
   while (token->tokenType != TK_EOF) {
     printToken(token);
     free(token);
     token = getToken();
   }
-
   free(token);
   closeInputStream();
   return IO_SUCCESS;
 }
 
-/***************************************************************/
 int main(int argc, char *argv[]) {
   if (argc <= 1) {
     printf("scanner: no input file.\n");
     return -1;
   }
-
   if (scan(argv[1]) == IO_ERROR) {
     printf("Can't read input file!\n");
     return -1;
   }
-
   return 0;
 }

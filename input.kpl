@@ -1,3 +1,13 @@
-Program Example1; (* Example 1 *)
-Begin
-End. (* Example 1 *) (..)
+PROGRAM TestBai2;
+VAR s : STRING;
+    b : BYTES;
+    i : INTEGER;
+BEGIN
+    s := "Hello World"; // Thu nghiem comment dong kieu C++
+    i := 2 ** 10;       // Thu nghiem phep luy thua
+    i := 10 % 3;        // Thu nghiem phep lay du
+    
+    REPEAT              // Thu nghiem vong lap moi
+       i := i + 1;
+    UNTIL i > 20;
+END.
