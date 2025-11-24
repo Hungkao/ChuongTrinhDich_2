@@ -1,16 +1,26 @@
-Cách biên dịch (Compile)
+⚙️ Cách biên dịch (Compile)
+
+Trong thư mục ctd_lab2/, chạy:
+
+make clean     # Xóa file .o cũ (không bắt buộc nhưng nên làm)
+make           # Biên dịch chương trình scanner
+
+▶️ Chạy scanner với một file example bất kỳ
+
+Ví dụ chạy file example1.kpl:
+
+./scanner test/example1.kpl
 
 
-Trong thư mục ctd_lab2, chạy lệnh:
+Bạn có thể thay example1.kpl bằng bất kỳ file nào trong thư mục test/.
+
+🧪 Chạy toàn bộ test tự động
+
+Chỉ cần chạy 1 lần để cấp quyền thực thi:
+
+chmod +x test_all.sh
 
 
-make clean
+Sau đó thực thi script:
 
-
-make
-
-
-Cách chạy scanner cho 1 file example bất kỳ
-
-
-VD : ./scanner test/example1.kpl
+./test_all.sh
