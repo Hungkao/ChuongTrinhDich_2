@@ -1,0 +1,16 @@
+Cách biên dịch (Compile)
+
+
+Trong thư mục ctd_lab2, chạy lệnh:
+
+
+make clean
+
+
+make
+
+
+Cách chạy scanner cho 1 file example bất kỳ
+
+
+VD : ./scanner test/example1.kpl
